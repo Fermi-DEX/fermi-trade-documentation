@@ -1,16 +1,17 @@
 # 13 · Fees
 
-Current trading fees are fixed across all Fermi perp markets:
+The SOL, ETH and BTC perpetuals on Fermi r9 use these trading fees
+(checked on mainnet on 16 December 2026, finalized slot `482161597`).
+The [planned RWA markets](39-rwa-markets.md) use the same rates.
 
 | Side | Current rate | Effect |
 |---|---:|---|
-| Taker | **0.06%** | Charged to the crossing order. |
-| Maker | **-0.03%** | Paid as a rebate to the resting order. |
-| Protocol share | **0.03%** | Net of taker fee minus maker rebate. |
+| Taker | **0.10%** | Charged to the crossing order. |
+| Maker | **-0.05%** | Paid as a rebate to the resting order. |
+| Protocol share | **0.05%** | Net of taker fee minus maker rebate. |
 
-There are no fee tiers, volume discounts, maker tiers, VIP levels, or
-market-specific trading-fee schedules. A fill on SOL-PERP, ETH-PERP, and
-BTC-PERP uses the same taker fee, maker rebate, and protocol share.
+Rates are configured per market. Read the current `PerpMarket` fields
+before calculating fees for a new listing.
 
 This page covers **on-chain protocol fees**: trading fees, maker
 rebates, IOC / Market penalties, settlement bonuses, liquidation fees,
@@ -22,9 +23,9 @@ mechanism.
 
 | Field | Meaning | Sign |
 |---|---|---|
-| `PerpMarket.maker_fee` | Fee paid by the resting side; currently `-0.0003`. | May be **negative** = rebate. |
-| `PerpMarket.taker_fee` | Fee paid by the crossing side; currently `0.0006`. | Must be ≥ 0. |
-| `PerpMarket.fee_penalty` | Fixed quote-native fee on every IOC / Market order. | ≥ 0. |
+| `PerpMarket.maker_fee` | Fee paid by the resting side; currently `-0.0005`. | May be **negative** = rebate. |
+| `PerpMarket.taker_fee` | Fee paid by the crossing side; currently `0.001`. | Must be ≥ 0. |
+| `PerpMarket.fee_penalty` | Fixed quote-native fee on every IOC / Market order; currently zero. | ≥ 0. |
 
 Both `maker_fee` and `taker_fee` are stored as `I80F48` and are
 applied as a **fraction of notional**:
@@ -65,7 +66,7 @@ taker.taker_volume  += quote_filled
 ```
 
 Note the **maker rebate is netted against taker fee** in the fee bucket:
-the current 0.06% taker fee and -0.03% maker fee leave a 0.03% protocol
+the current 0.10% taker fee and -0.05% maker fee leave a 0.05% protocol
 share.
 
 The **maker's account** is credited the rebate (or charged the
@@ -146,32 +147,30 @@ Token fees follow the same pattern but on the Bank
 
 Assume:
 
-- `taker_fee = 0.0006` (6 bps), `maker_fee = -0.0003` (-3 bps rebate),
-  `fee_penalty = 0.001` (USDC native ≈ 0.001 USDC)
+- `taker_fee = 0.001` (10 bps), `maker_fee = -0.0005` (5 bps rebate),
+  `fee_penalty = 0`.
 - Order: bid 1 SOL at `$150`, IOC.
 - Fills 1 SOL at `$150` against a resting maker.
 
 ```
 match_notional = 1 SOL × $150 = $150 = 150_000_000 native
 
-taker_fee_paid     = 150_000_000 × 0.0006 = 90_000 native ($0.09)
-maker_rebate       = 150_000_000 × 0.0003 = 45_000 native ($0.045)
+taker_fee_paid     = 150_000_000 × 0.001  = 150_000 native ($0.15)
+maker_rebate       = 150_000_000 × 0.0005 =  75_000 native ($0.075)
 
-market.fees_accrued += 90_000 - 45_000 = 45_000  ($0.045 net)
+market.fees_accrued += 150_000 - 75_000 = 75_000  ($0.075 net)
 
-taker.quote -= 90_000 + 1_000 (fee_penalty)        = -91_000 ($0.091)
-maker.quote += 45_000   (credited when consume_events runs)
+taker.quote -= 150_000
+maker.quote += 75_000   (credited when consume_events runs)
 ```
 
-The taker has spent `$0.091` total fees + penalty for `$150` of
-notional volume. The maker netted `$0.045` rebate. The protocol
-captured `$0.045`.
+On $150 of filled notional, the taker pays 0.15 USDC. The maker receives
+0.075 USDC and the protocol retains 0.075 USDC.
 
 ## A few non-obvious things
 
-- **Fee penalty is on placement, not fills.** A no-fill IOC still
-  costs you `fee_penalty`. This is intentional — it prices in the
-  matcher work.
+- **Fee penalty is on placement, not fills.** If configured above zero,
+  even an unfilled IOC incurs `fee_penalty`.
 - **Maker rebates aren't free money.** They settle against
   `quote_position_native` only on `consume_events`; until consumed
   they're "in flight." Don't model them in your real-time PnL until

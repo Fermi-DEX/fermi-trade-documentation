@@ -8,6 +8,10 @@ PDAs.
 This page is the canonical reference for the **fields** that define a
 market and their **typical values** for the live Fermi markets.
 
+For the planned equity perpetuals, see [RWA perps](39-rwa-markets.md).
+Their [pricing and funding](40-rwa-pricing.md) follow the underlying market's
+session, but trading continues outside that session once each perp launches.
+
 ## Listed markets (mainnet)
 
 | Symbol | `perp_market_index` | Base / quote | Queue PDA |

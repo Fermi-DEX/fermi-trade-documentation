@@ -7,6 +7,7 @@ export const navigation = [
   group('Start here', ['overview', 'architecture', 'getting-started', 'glossary']),
   group('Accounts & collateral', ['accounts', 'collateral']),
   group('Markets', ['market-specs', 'pricing-mark-price', 'funding']),
+  group('RWA perps', ['rwa-markets', 'rwa-pricing', 'rwa-trading']),
   group('Trading', ['fifo-orderbook', 'matching-engine', 'order-types', 'self-trade-prevention', 'fees']),
   group('Risk & PnL', ['margin-and-health', 'entry-pnl', 'liquidation', 'bankruptcy-insurance', 'risk-warning']),
   group('Execution & sequencing', ['execution-queue', 'direct-fallback', 'posq-sequencing']),

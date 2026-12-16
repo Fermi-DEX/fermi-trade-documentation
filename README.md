@@ -41,6 +41,12 @@ evaluating the system. It explains both *how Fermi-v1 works* and
 - **[09 - Funding](09-funding.md)** — Funding rate algorithm, impact
   price, settlement cadence.
 
+### RWA perps
+
+- [Equity perpetuals](39-rwa-markets.md) — The six planned markets, contract sizes, fees, and margin.
+- [Pricing and funding](40-rwa-pricing.md) — How the oracle works when the underlying exchange is closed.
+- [Trading and integration](41-rwa-trading.md) — Check market availability, account capacity, and order status.
+
 ### Order book and matching
 - **[10 - FIFO Order Book](10-fifo-orderbook.md)** — Price-time priority
   encoding, fixed and oracle-pegged trees.
