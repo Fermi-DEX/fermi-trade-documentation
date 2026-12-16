@@ -1,27 +1,29 @@
 # RWA markets
 
-Fermi plans six real-world asset (RWA) perpetuals. Each contract gives long or short exposure to the USD price of a reference share, with profit and loss settled in USDC.
+Five real-world asset (RWA) perpetuals are live on Fermi mainnet: **NVDA, ANT, SPCX, GOOGL and AAPL**. SK hynix is listed on-chain but is not yet trading.
+
+One unit of a position tracks the USD price of one reference share. Profit and loss settle in USDC.
 These are synthetic contracts, not shares. They confer no ownership or voting rights and are not issued or endorsed by the companies named below.
 
-## Planned listings
+## Mainnet listings
 
-Each market requires a separate launch announcement. Before trading, confirm availability, fees and margin settings in the trading interface or on-chain [market data](07-market-specs.md).
+Status as of 16 December 2026. A live listing can be temporarily restricted. Check [order permissions](41-rwa-trading.md) before trading.
 
-| Index | Contract | Reference equity | Calendar |
-|---|---|---|---|
-| 3 | `NVDA-PERP` | NVIDIA (Nasdaq NVDA) | US |
-| 4 | `ANT-PERP` | Anthropic (Nasdaq ANT) | US |
-| 5 | `SKHYNIX-PERP` | SK hynix common share (KRX 000660) | Korea |
-| 6 | `SPCX-PERP` | SpaceX (Nasdaq SPCX) | US |
-| 7 | `GOOGL-PERP` | Alphabet Class A (Nasdaq GOOGL) | US |
-| 8 | `AAPL-PERP` | Apple (Nasdaq AAPL) | US |
+| Index | Contract | Reference equity | Calendar | Status |
+|---|---|---|---|---|
+| 3 | `NVDA-PERP` | NVIDIA (Nasdaq NVDA) | US | Live |
+| 4 | `ANT-PERP` | Anthropic (Nasdaq ANT) | US | Live |
+| 5 | `SKHYNIX-PERP` | SK hynix common share (KRX 000660) | Korea | Not yet trading |
+| 6 | `SPCX-PERP` | SpaceX (Nasdaq SPCX) | US | Live |
+| 7 | `GOOGL-PERP` | Alphabet Class A (Nasdaq GOOGL) | US | Live |
+| 8 | `AAPL-PERP` | Apple (Nasdaq AAPL) | US | Live |
 
 SK hynix tracks the Korean common share in USD, not the US depositary receipt (ADR).
 Alphabet tracks Class A (GOOGL), not Class C (GOOG).
 
 ## Order size and fees
 
-All six markets share the following planned terms:
+All six markets have the same size increments and fee settings:
 
 - **Minimum size and size increment:** 0.0001 share equivalent. One base lot is 100 native units at six decimals.
 - **Price tick:** $0.01 per share. One quote lot is one native quote unit.

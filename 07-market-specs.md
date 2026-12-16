@@ -8,17 +8,27 @@ PDAs.
 This page is the canonical reference for the **fields** that define a
 market and their **typical values** for the live Fermi markets.
 
-For the planned equity perpetuals, see [RWA perps](39-rwa-markets.md).
-Their [pricing and funding](40-rwa-pricing.md) follow the underlying market's
-session, but trading continues outside that session once each perp launches.
+The [live equity perpetuals](39-rwa-markets.md) trade 24/7. Their
+[pricing and funding](40-rwa-pricing.md) depend on the underlying market's
+session, but trading continues outside that session.
 
 ## Listed markets (mainnet)
 
-| Symbol | `perp_market_index` | Base / quote | Queue PDA |
-|---|---|---|---|
-| SOL-PERP | 0 | SOL / USD | `H298eJU5b4uyAHpeeZQdXS9JUttmmaMh2U6RYkUHFfE9` |
-| ETH-PERP | 1 | ETH / USD | `764RYGQACUpWqx3dtYUmfG2G3MK6wXT5WPPRHJxzCJQP` |
-| BTC-PERP | 2 | BTC / USD | `ArvDdpYTojBbH4FkCxLxALmX3Sb5qr4VsmFFkgV2NSC3` |
+The r9 group has nine markets. Eight are live as of 16 December 2026.
+Use [mainnet configuration](https://v1.fermi.trade/prod/config) for queue
+addresses and check [order permissions](41-rwa-trading.md) separately.
+
+| Symbol | `perp_market_index` | Base / quote | Status | Queue PDA |
+|---|---|---|---|---|
+| SOL-PERP | 0 | SOL / USD | Live | `2qzZteLYcn5nWGnhoZDTBjDPnPHSF7CAS8VJfq2s8Jko` |
+| ETH-PERP | 1 | ETH / USD | Live | `2L27coMt2RXQLFhqgvFmhA1q6EBt8j9BLRNaJQ5nERD6` |
+| BTC-PERP | 2 | BTC / USD | Live | `J22zX4ZZH8xUKekv21MG9PVkEBKgNttPa2hEtb6u4TLe` |
+| NVDA-PERP | 3 | NVDA / USD | Live | `JCXQSaUeGSgRFQQzbMJLnemmYDQkrGRJGoMJsfj51p82` |
+| ANT-PERP | 4 | ANT / USD | Live | `6xEFytp9JPYaCZtwq3zLP8bU7T7fEpLXUEdawPSTJag4` |
+| SKHYNIX-PERP | 5 | SK hynix / USD | Not yet trading | `6m1cpYUbGC5Y8QwugJucWPheWaMVvpgZwdQsDh5NGgYf` |
+| SPCX-PERP | 6 | SPCX / USD | Live | `9epntXBKBqUa23S47Hzvgn76xaRHDxhruv9DVcU24Nhp` |
+| GOOGL-PERP | 7 | GOOGL / USD | Live | `Dz3Tnawi6ByRzciHiyLRkf9d9hqZo6wNhjx89NUoPLHp` |
+| AAPL-PERP | 8 | AAPL / USD | Live | `5joQ3RM24VCPzyM7j37xd5ABxbr4fD4yLMA4cQGpEWhp` |
 
 Live values for `tick_size`, `min_order_size`, fees, and weights are
 returned by `client.getPerpMarkets(group)` and shown in the trading
@@ -28,10 +38,10 @@ UI. The fields below explain what they *are*.
 
 Lots are the unit of price and size on the book.
 
-- `base_lot_size: i64` (native units of base per lot, e.g. for
-  SOL-PERP a `base_lot_size = 100_000` means 1 lot = 0.0001 SOL).
-- `quote_lot_size: i64` (native units of quote per lot, e.g. for any
-  USD market `quote_lot_size = 100` means 1 lot = $0.0001).
+- `base_lot_size: i64` is the number of native base units per lot.
+  For AAPL-PERP, 100 units at six decimals equal 0.0001 share equivalent.
+- `quote_lot_size: i64` is the number of native quote units per lot.
+  For AAPL-PERP, one unit at six decimals equals 0.000001 USDC.
 - Both must be a power of 10.
 
 **Conversions** (`perp_market.rs:387-395`):

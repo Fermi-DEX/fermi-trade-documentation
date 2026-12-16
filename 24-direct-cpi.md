@@ -74,12 +74,11 @@ pub fn rebalance(ctx: Context<Rebalance>, intent_payload: Vec<u8>, signature: [u
 ```
 
 The exact account ordering, args struct, and feature flags can shift
-between releases — always re-generate against the IDL of the
-deployed program:
+between releases. Use the IDL matching the deployed r9 build, not a
+previous deployment's IDL. The binary can be read from mainnet with:
 
 ```bash
-solana program dump FRMiKrj2hQGvcZQtSDdiFRZ4cmaTjuc1QVkM2B5ShUvA fermi_v1.so
-anchor idl fetch FRMiKrj2hQGvcZQtSDdiFRZ4cmaTjuc1QVkM2B5ShUvA -o fermi_v1.json
+solana program dump --url mainnet-beta FRMiX94PWHbndvySq8xyRx185GvPeggUeKaLmZgVdd4 fermi_v1.so
 ```
 
 ## Canonical intent message

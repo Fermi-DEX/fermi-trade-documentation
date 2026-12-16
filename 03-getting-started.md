@@ -18,10 +18,14 @@ This page walks you from a fresh wallet to your first filled perp.
 | Service | Endpoint |
 |---|---|
 | Solana RPC | Use any reliable mainnet RPC (Helius, Triton, QuickNode, etc.) |
-| Program ID | `FRMiKrj2hQGvcZQtSDdiFRZ4cmaTjuc1QVkM2B5ShUvA` |
-| Group | `87qUKYQoK1f9gYQjYzw5NcRo7wx6VmfhTGJ7JenoeYAA` |
+| Program ID | `FRMiX94PWHbndvySq8xyRx185GvPeggUeKaLmZgVdd4` |
+| Group | `2mDvxS4A6bJyR3RjLwvBWeNuFvCAaQ26ss7w1jUChRse` |
+| Markets and queues | [Mainnet configuration](https://v1.fermi.trade/prod/config) |
 | Relayer (gRPC) | published in `ts/client/src/ids.json` and the SDK |
 | Optimistic harness (HTTP/SSE) | published in `ts/client/src/ids.json` and the SDK |
+
+The group contains all nine [perp markets](07-market-specs.md). Check
+[RWA trading status](39-rwa-markets.md) before placing an equity perp order.
 
 ### Devnet
 

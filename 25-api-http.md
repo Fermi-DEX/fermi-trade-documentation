@@ -44,19 +44,25 @@ Liveness probe.
 
 ### `GET /config`
 
-Bootstrap constants — program ID, group, banks, perp markets, oracles.
-Cache this at startup; refresh on a `config_bump` event.
+[Mainnet configuration](https://v1.fermi.trade/prod/config) includes the program,
+group, tokens, oracles and all nine markets. Refresh the group when listings
+change. A market can be present even when its queue is paused.
+
+Selected fields for AAPL from the `markets` array:
 
 ```json
 {
-  "program_id": "FRMiKrj2hQGvcZQtSDdiFRZ4cmaTjuc1QVkM2B5ShUvA",
-  "group":      "87qUKYQoK1f9gYQjYzw5NcRo7wx6VmfhTGJ7JenoeYAA",
-  "perp_markets": [
-    { "name": "SOL-PERP", "perp_market_index": 0, ... },
-    ...
-  ],
-  "banks": [...],
-  "oracles": [...]
+  "program_id": "FRMiX94PWHbndvySq8xyRx185GvPeggUeKaLmZgVdd4",
+  "group": "2mDvxS4A6bJyR3RjLwvBWeNuFvCAaQ26ss7w1jUChRse",
+  "markets": [
+    {
+      "name": "AAPL-PERP",
+      "market_index": 8,
+      "execution_queue": {
+        "address": "5joQ3RM24VCPzyM7j37xd5ABxbr4fD4yLMA4cQGpEWhp"
+      }
+    }
+  ]
 }
 ```
 

@@ -1,8 +1,8 @@
 # 13 · Fees
 
-The SOL, ETH and BTC perpetuals on Fermi r9 use these trading fees
-(checked on mainnet on 16 December 2026, finalized slot `482161597`).
-The [planned RWA markets](39-rwa-markets.md) use the same rates.
+SOL, ETH, BTC and the [RWA perpetuals](39-rwa-markets.md) on Fermi r9
+share these fee settings. All nine markets were checked on mainnet on
+16 December 2026 at finalized slot `482210219`.
 
 | Side | Current rate | Effect |
 |---|---:|---|

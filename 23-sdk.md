@@ -6,9 +6,9 @@ program and the same relayer / harness services.
 
 ## TypeScript (`@fermi/client`)
 
-The TypeScript client lives in `ts/client/`. Mainnet constants ship
-in `ts/client/src/ids.json` — always read them from there rather
-than hardcoding addresses.
+The TypeScript client lives in `ts/client/`. Verify the SDK's mainnet
+constants against the [live configuration](https://v1.fermi.trade/prod/config)
+and load the group from chain before building orders.
 
 ### Install
 
@@ -154,31 +154,14 @@ through a small Node bridge.
 
 ## ids.json
 
-The single source of truth for live constants:
+Treat `ts/client/src/ids.json` as a bundled snapshot. An SDK that lists only
+SOL, ETH and BTC does not have the full r9 group. Use [mainnet configuration](https://v1.fermi.trade/prod/config)
+to check the program and group, and read `markets[].execution_queue.address`
+for each market index. See [market specs](07-market-specs.md) for all nine queues.
 
-```json
-{
-  "groups": [{
-    "publicKey": "87qUKYQoK1f9gYQjYzw5NcRo7wx6VmfhTGJ7JenoeYAA",
-    "programId": "FRMiKrj2hQGvcZQtSDdiFRZ4cmaTjuc1QVkM2B5ShUvA",
-    "perpMarkets": [
-      { "name": "SOL-PERP", "perpMarketIndex": 0, "publicKey": "...", "queue": "H298eJU5b4uyAHpeeZQdXS9JUttmmaMh2U6RYkUHFfE9" },
-      { "name": "ETH-PERP", "perpMarketIndex": 1, "publicKey": "...", "queue": "764RYGQACUpWqx3dtYUmfG2G3MK6wXT5WPPRHJxzCJQP" },
-      { "name": "BTC-PERP", "perpMarketIndex": 2, "publicKey": "...", "queue": "ArvDdpYTojBbH4FkCxLxALmX3Sb5qr4VsmFFkgV2NSC3" }
-    ],
-    "banks": [
-      { "name": "USDC", "tokenIndex": 0, "publicKey": "...", "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" }
-    ],
-    "relayer":  "https://relayer.fermi.exchange/grpc",
-    "harness":  "https://harness.fermi.exchange",
-    "fanout":   "https://fanout.fermi.exchange"
-  }]
-}
-```
-
-Always pull the live `ids.json` from the latest SDK release.
-Hardcoding queue / bank addresses risks silent regressions if a
-governance migration moves them.
+Build the signed account list from the whole group, including markets not
+accepting orders. Do not filter by [trading status](41-rwa-trading.md).
+Refresh the group and rebuild the account list whenever listings change.
 
 ## gRPC proto
 

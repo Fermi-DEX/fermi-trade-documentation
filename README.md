@@ -43,7 +43,7 @@ evaluating the system. It explains both *how Fermi-v1 works* and
 
 ### RWA perps
 
-- [Equity perpetuals](39-rwa-markets.md) — The six planned markets, contract sizes, fees, and margin.
+- [Equity perpetuals](39-rwa-markets.md) — Five live markets, SK hynix listing status, contract sizes, fees, and margin.
 - [Pricing and funding](40-rwa-pricing.md) — How the oracle works when the underlying exchange is closed.
 - [Trading and integration](41-rwa-trading.md) — Check market availability, account capacity, and order status.
 
@@ -122,20 +122,18 @@ evaluating the system. It explains both *how Fermi-v1 works* and
   *signature* is the on-chain tx hash you can look up on a block
   explorer.
 
-## Earlier core deployment
+## Mainnet deployment
 
-The following table identifies an earlier core deployment.
-The current FLP vault uses Fermi r9, `FRMiX94PWHbndvySq8xyRx185GvPeggUeKaLmZgVdd4`.
-See [FLP mainnet deployment](37-flp-deployment.md) for its current group and vault addresses.
+Fermi r9 has nine configured perpetual markets. See [market specs](07-market-specs.md)
+for queue addresses, [RWA markets](39-rwa-markets.md) for trading status, and
+[FLP mainnet deployment](37-flp-deployment.md) for vault addresses.
 
 | Field | Value |
 |---|---|
 | Cluster | Solana mainnet-beta |
-| Program ID | `FRMiKrj2hQGvcZQtSDdiFRZ4cmaTjuc1QVkM2B5ShUvA` |
-| Group | `87qUKYQoK1f9gYQjYzw5NcRo7wx6VmfhTGJ7JenoeYAA` |
-| SOL-PERP queue | `H298eJU5b4uyAHpeeZQdXS9JUttmmaMh2U6RYkUHFfE9` |
-| ETH-PERP queue | `764RYGQACUpWqx3dtYUmfG2G3MK6wXT5WPPRHJxzCJQP` |
-| BTC-PERP queue | `ArvDdpYTojBbH4FkCxLxALmX3Sb5qr4VsmFFkgV2NSC3` |
+| Program ID | `FRMiX94PWHbndvySq8xyRx185GvPeggUeKaLmZgVdd4` |
+| Group | `2mDvxS4A6bJyR3RjLwvBWeNuFvCAaQ26ss7w1jUChRse` |
+| Market configuration | [Mainnet API](https://v1.fermi.trade/prod/config) |
 
 Devnet endpoints are listed in [03 - Getting Started](03-getting-started.md).
 # fermi-trade-documentation

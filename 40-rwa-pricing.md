@@ -1,13 +1,13 @@
 # RWA pricing and funding
 
-Each [planned RWA perpetual](39-rwa-markets.md), including SK hynix, trades **24/7** once individually activated.
+The [live RWA perpetuals](39-rwa-markets.md) trade **24/7**.
 Trading continues overnight, on weekends and holidays, and during exchange breaks.
 The US or Korean calendar changes pricing and funding, not order permissions. There are no scheduled reduce-only periods or time-based leverage tiers.
 
 ## Price sessions
 
 Fermi uses the oracle price to value positions and check maintenance margin. Orders fill against the book, which can trade away from the oracle.
-The two references are the Binance TradFi index and the trade.xyz oracle. The target update interval is 45 seconds.
+The two references are the Binance TradFi index (`indexPrice`) and the trade.xyz oracle on Hyperliquid (`oraclePx`). The target update interval is 45 seconds.
 Check the live session for each market. The pricing window can differ from regular stock exchange hours.
 
 - **OPEN:** The oracle normally averages the two references when they agree within 1% and are no more than 30 seconds old.
@@ -15,6 +15,15 @@ Check the live session for each market. The pricing window can differ from regul
 
 When data degrades, the oracle can use a single reference or hold its previous price. A recent on-chain update does not prove that both sources are fresh.
 A held price during CLOSED does not automatically halt trading.
+
+## Reading the oracle
+
+For the venue price in USD per reference share, use `metrics.oracle_price_ui` from
+[`GET /state/markets/{market_index}?view=confirmed`](25-api-http.md). For example,
+[AAPL is market 8](https://v1.fermi.trade/prod/state/markets/8?view=confirmed).
+Do not multiply that price by the $0.01 tick. The tick converts order and trade
+prices from book lots, not oracle prices. An oracle update alone does not mean
+the market is accepting orders.
 
 ## Funding
 
