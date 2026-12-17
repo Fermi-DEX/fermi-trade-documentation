@@ -13,7 +13,7 @@ process.
 
 | Service | Port | Purpose |
 |---|---|---|
-| Relayer | 9090 | gRPC `SubmitIntent`, `CancelIntent`, etc. |
+| Relayer | 9090 | gRPC `SubmitIntent` for orders and cancels |
 | Optimistic harness | 9091 | HTTP REST + per-stream SSE |
 | HTTP bridge | 9092 | Optional REST → gRPC adapter for the relayer |
 | Relayer metrics | 9093 | Prometheus `/metrics`, `/healthz` |
@@ -31,6 +31,21 @@ The fanout SSE endpoints accept either:
 
 API keys and JWTs are issued by the operator; ask in the support
 channel for production access.
+
+## Relayer bridge: `POST /relay/submit-intent`
+
+Submit ordinary orders and cancellations with numeric `intent_version: 2`,
+`target_kind: 0` and `target_index` equal to the numeric market index.
+Send `market` as a decimal string. The bridge maps `payload_b64` and
+`user_signature_b64` to the gRPC byte fields. Send slot bounds and
+`client_order_id` as decimal strings, and `remaining_accounts` as ordered
+`{ pubkey, is_signer, is_writable }` objects.
+
+Missing, zero or v1 versions are rejected with HTTP 400. Look for
+`legacy_intent_unsupported` in `error`, `reason_code: "invalid_argument"`
+and `submission_outcome: "rejected"`. Rebuild and re-sign using the
+[SDK](23-sdk.md); do not change just the version of an old signed body.
+See [SubmitIntent](26-api-grpc.md) for all fields and the trigger exception.
 
 ## Read endpoints
 

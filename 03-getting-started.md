@@ -74,35 +74,14 @@ keeps `init_health ≥ 0`.
 
 ## 5. Place your first perp order
 
-```ts
-const perp = group.getPerpMarketByName('SOL-PERP');
+Follow the [SDK place-order example](23-sdk.md). Use a fresh client order ID
+and keep it with the market index for tracking and cancellation. The v5
+relayer accepts ordinary signed intents with `intent_version: 2`, not the
+legacy signature format. If the relayer returns `legacy_intent_unsupported`,
+rebuild the intent with the current signer before retrying.
 
-const order = {
-  side: 'bid',
-  priceLots: perp.uiPriceToLots(150.5),
-  maxBaseLots: perp.uiBaseToLots(2),
-  clientOrderId: 1n,
-  reduceOnly: false,
-  timeInForceSeconds: 0,                    // 0 = good-till-cancel
-  selfTradeBehavior: 'decrement_take',
-  params: { type: 'fixed', orderType: 'limit' },
-};
-
-const intent = await client.buildPerpPlaceOrderIntent(fermiAccount, perp, order);
-const sig = await intent.signWith(owner);
-const submission = await relayer.submitIntent(sig);
-console.log('seq', submission.sequence, 'tx', submission.txSignature);
-```
-
-The relayer returns the assigned sequence immediately. Two ways to
-follow your order:
-
-- **Streaming (recommended for UIs / bots):** subscribe to the SSE
-  stream from the fanout service and watch for a `FillLogV3` whose
-  `taker_client_order_id == 1`.
-- **Trace endpoint:** `GET /trace/sequence/{market}/{seq}` on the
-  optimistic harness reports every stage your intent has hit
-  (accepted → committed → submitted → revealed → executed).
+Save the returned sequence. Check the confirmed order and fill stream before
+treating the order as executed. A relayer acknowledgement is not a fill.
 
 ## 6. Settle PnL
 
@@ -120,15 +99,10 @@ See [16 - Entry Price and PnL](16-entry-pnl.md) and
 
 ## 7. Cancel and close
 
-```ts
-await client.perpCancelOrder(group, fermiAccount, perp, orderId);
-await client.perpCancelAllOrders(group, fermiAccount, perp);
-await client.perpDeactivatePosition(group, fermiAccount, perp);  // when zero & settled
-```
-
-Cancels free up `bids_base_lots` / `asks_base_lots` immediately on the
-account but the order stays in the book until the next `consume_events`
-or matching fill. Cancellation does not generate a fill.
+Use the [SDK cancel example](23-sdk.md) with the original order ID and a new
+signed intent. Wait for execution and reconcile any intervening fills.
+Cancelling resting orders does not close an open position. Only deactivate
+a position after closing it and settling PnL.
 
 ## 8. Local development
 

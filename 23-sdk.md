@@ -4,56 +4,86 @@ Fermi ships first-class clients in **TypeScript** and **Rust**, plus
 a thin **Python** client. All three speak to the same on-chain
 program and the same relayer / harness services.
 
-## TypeScript (`@fermi/client`)
+## Relayer orders and cancellations
 
-The TypeScript client lives in `ts/client/`. Verify the SDK's mainnet
-constants against the [live configuration](https://v1.fermi.trade/prod/config)
-and load the group from chain before building orders.
+**Mainnet v5 requires `intent_version: 2` for ordinary orders, batches and
+cancels.** Omitted, `0` and `1` are legacy intents. The relayer rejects
+them with `legacy_intent_unsupported` before allocating a sequence or
+charging an order fee. This is the API intent version, not the Solana
+transaction version. Solana v1 transactions are still supported.
 
-### Install
+If you see that error, upgrade your signing code and **rebuild and re-sign**.
+Changing the version on a signed request is not sufficient. For an older
+request that already received a sequence, check its outcome before replacing
+it to avoid placing the same order twice.
 
-```bash
-yarn add @fermi/client
-# or
-npm install @fermi/client
-```
+### TypeScript: place and cancel
 
-Pin to the version recommended by the live deployment notes; the
-package tracks the on-chain program releases.
-
-### Quick start
+Use the Continuum SDK helpers below with an initialized `relayer` and
+`context` for the current deployment. Refresh the group and user account
+before building the canonical account list. Get each market's queue from
+[mainnet config](https://v1.fermi.trade/prod/config). Include all listed
+perps in health accounts, even when a market is paused.
 
 ```ts
+import { randomBytes } from 'node:crypto';
 import {
-  FermiClient,
-  FERMI_V1_ID,
-  GROUP_PUBKEY,
-} from '@fermi/client';
-import { Connection, Keypair } from '@solana/web3.js';
+  submitPerpOrderViaRelayer, cancelPerpOrderByClientIdViaRelayer,
+  PerpOrderSide, PerpOrderType,
+} from '@fermilabs/continuum-sdk';
 
-const connection = new Connection(RPC_URL, 'confirmed');
-const owner      = Keypair.fromSecretFile('owner.json');
-const client     = await FermiClient.connect(connection, FERMI_V1_ID);
-const group      = await client.getGroup(GROUP_PUBKEY);
-const acct       = await client.getFermiAccountForOwner(group, owner.publicKey, 0);
-
-const perp       = group.getPerpMarketByName('SOL-PERP');
-
-const intent = await client.buildPerpPlaceOrderIntent(acct, perp, {
-  side: 'bid',
-  priceLots:    perp.uiPriceToLots(150),
-  maxBaseLots:  perp.uiBaseToLots(1),
-  clientOrderId: 1n,
-  reduceOnly:    false,
-  timeInForceSeconds: 0,
-  selfTradeBehavior: 'decrement_take',
-  params: { type: 'fixed', orderType: 'limit' },
+// marketIndex, price and quantity come from the selected market and order.
+// Persist the order ID before sending. Use bigint, not a JS number.
+const clientOrderId = randomBytes(8).readBigUInt64LE();
+const placed = await submitPerpOrderViaRelayer(relayer, context, {
+  marketIndex, side: PerpOrderSide.bid, price, quantity,
+  orderType: PerpOrderType.limit, clientOrderId,
+  minExecuteSlot: 0n, expiresAtSlot,
 });
-
-const signed = await intent.signWith(owner);
-const result = await client.submitIntent(signed);
-console.log(result.sequence, result.txSignature);
+console.log(placed.sequence, placed.tx_signature);
 ```
+
+To cancel that resting order later, reference the **original** order ID.
+The helper generates a **fresh** envelope nonce for the cancel. Use a new
+expiry slot, not the original order's expiry.
+
+```ts
+const cancelled = await cancelPerpOrderByClientIdViaRelayer(relayer, context, {
+  marketIndex, clientOrderId, expiresAtSlot: cancelExpiresAtSlot,
+});
+console.log(cancelled.sequence);
+```
+
+Use `cancelAllPerpOrdersViaRelayer` for a market-wide cancel of your orders.
+The response acknowledges submission, not execution. Reconcile by market
+and sequence; a preconfirmation is not proof of a fill.
+
+### Custom clients and wallet signers
+
+1. Build the serialized payload and canonical remaining accounts for the
+   selected market and signer. Use `hashExecutionQueueAccountsForCtmEnqueue`
+   with the group and that market's execution queue.
+2. Build the digest with `buildPerpUserIntentMessageV3` in the Continuum SDK
+   or `buildExecutionQueueV5CtmIntentMessage` in `ts/client/src/executionQueue.ts`.
+   The helper name does not set the wire version. The signing domain is
+   `mango-v5-user-intent-v2`. Sign the 32-byte digest using Ed25519.
+3. Submit the same payload, accounts, slot bounds and envelope ID.
+   Set `intent_version: 2`, `target_kind: 0` and `target_index` to the
+   numeric market index. Serialize 64-bit values as decimal strings in JSON.
+   Do not sign a legacy or direct-enqueue digest.
+
+Stop-loss and take-profit registrations use `intent_version: 3` **with**
+`trigger_order` and the trigger commitment as the ID. They still use the
+v5 signing domain. Do not convert a trigger registration to a plain order.
+Direct on-chain submissions have a separate signing domain and are not
+affected by this relayer rule.
+
+See [SubmitIntent](26-api-grpc.md) for the exact wire fields and error handling.
+
+## Account and harness clients
+
+The following reference describes higher-level wrappers. Method names vary
+by client; for relayed writes use the signing requirements above.
 
 ### High-level API surface
 
@@ -66,9 +96,9 @@ console.log(result.sequence, result.txSignature);
 | `accountExpand(...)` | Grow the account slot arrays. |
 | `tokenDeposit(group, acct, bank, amount)` | Deposit. |
 | `tokenWithdraw(group, acct, bank, amount, allowBorrow)` | Withdraw, optionally with borrow. |
-| `buildPerpPlaceOrderIntent(acct, perp, order)` | Build a signable intent. |
-| `submitIntent(signed)` | Send to relayer; returns sequence. |
-| `perpCancelOrder*` | Cancel by id / client_id / side / all. |
+| `submitPerpOrderViaRelayer` | Build and submit a v2 order intent. |
+| `cancelPerpOrderByClientIdViaRelayer` | Sign a distinct cancel referencing the order ID. |
+| `cancelAllPerpOrdersViaRelayer` | Submit a market cancel-all intent. |
 | `perpSettlePnl(group, a, b, perp)` | Settle PnL. |
 | `perpSettleFees(group, perp, account)` | Settle accrued protocol fees. |
 | `perpDeactivatePosition(group, acct, perp)` | Free a perp slot. |

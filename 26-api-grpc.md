@@ -1,190 +1,68 @@
 # 25 · gRPC API (Relayer)
 
-The relayer is the gRPC entry point for the
-[POSq fast path](30-posq-sequencing.md). It:
+## Submitting to the v5 relayer
 
-1. Accepts user-signed intents.
-2. Validates them off-chain (signature, account staleness, oracle
-   freshness, health, market constraints).
-3. Submits the encrypted intent into POSq's per-market sequencing path.
-4. Commits to the on-chain AMQ-style v5 queue in batches of up to 64.
-5. Returns the assigned sequence to the user immediately.
+Use `ctmsequencer.CtmSequencerRelayer/SubmitIntent` for placements, batches
+and cancellations. Generate bindings from the current
+`ts/client/scripts/execution-queue/ctm_sequencer.proto`. There is no separate
+`CancelIntent` RPC. For HTTP, use the [bridge mapping](25-api-http.md).
+See the [SDK examples](23-sdk.md) for signing helpers.
 
-The wire format is defined by
-`ts/client/scripts/execution-queue/ctm_sequencer.proto`. Generate
-language stubs from that file rather than handwriting clients.
+| Field | Ordinary perp request |
+|---|---|
+| `intent_version` | Required: `2`. Proto3 omission decodes to legacy `0`. |
+| `market` | Decimal market index as a string, e.g. `"1"` for ETH. |
+| `target_kind`, `target_index` | Numeric `0` (perp), and the same numeric market index (e.g. `1`). |
+| `group`, `execution_queue` | Base58 group and market-specific v5 queue from [config](https://v1.fermi.trade/prod/config). |
+| `mango_account`, `user_owner` | Trading account and authorized signing public key, base58. |
+| `payload`, `remaining_accounts` | Encoded instruction bytes and canonical ordered account metas. |
+| `min_execute_slot`, `expires_at_slot` | Exact signed u64 slot bounds. Zero means no delay or no envelope expiry, respectively. |
+| `client_order_id` | Fresh u64 envelope nonce. On a cancel, the original order ID belongs in the payload. |
+| `user_signature` | 64-byte Ed25519 signature, not the signed digest. |
+| `max_fee_lamports` | Optional relayer fee ceiling as a decimal string. |
 
-## Service
-
-```proto
-service CtmSequencer {
-  rpc SubmitIntent (SubmitIntentRequest) returns (SubmitIntentResponse);
-  rpc CancelIntent (CancelIntentRequest) returns (CancelIntentResponse);
-  rpc Health       (HealthRequest)       returns (HealthResponse);
-  rpc Stats        (StatsRequest)        returns (StatsResponse);
-}
-```
-
-## `SubmitIntent`
-
-```proto
-message SubmitIntentRequest {
-  bytes  canonical_message  = 1; // bytes the user signed
-  bytes  signature          = 2; // 64-byte Ed25519 signature
-  bytes  authority_pubkey   = 3; // 32 bytes; matches signature
-  bytes  account_list_hash  = 4; // 32-byte sha256 of accounts (relayer cross-check)
-  uint64 market_index       = 5;
-  uint64 client_order_id    = 6; // optional
-  uint32 max_lifetime_slots = 7; // 0 = use relayer default
-}
-
-message SubmitIntentResponse {
-  uint64 sequence       = 1;  // POSq-assigned FIFO position enforced by the AMQ queue
-  string tx_signature   = 2;  // commit tx signature on Solana
-  uint64 accepted_slot  = 3;  // slot at which the relayer admitted you
-  uint64 expires_at_slot= 4;  // slot beyond which the intent auto-fails
-}
-```
-
-The request body is the **bytes the user actually signed**, not a
-JSON object. The relayer recomputes the canonical message from the
-parsed payload and checks that it byte-equals
-`canonical_message`. This protects against a buggy client signing
-something different from what it sent.
-
-### Acknowledgement timing
-
-`SubmitIntent` returns after the intent has been sequenced by the POSq
-fast path and the relayer has committed it to the on-chain AMQ-style
-queue (i.e. the commit tx is submitted and accepted by the RPC).
-Reveal/execute happens later; the response does **not** wait for the
-fill.
-
-To wait for the fill, subscribe to the harness fanout SSE stream
-and watch for an event with your `client_order_id` (or your
-authority pubkey).
-
-### Errors
-
-The relayer returns gRPC status codes plus a structured error body:
-
-| Status | Application code | Meaning |
-|---|---|---|
-| `INVALID_ARGUMENT` | `INVALID_SIGNATURE` | Signature doesn't verify the canonical message. |
-| `INVALID_ARGUMENT` | `STALE_ACCOUNT` | Local account view is older than chain; reload. |
-| `FAILED_PRECONDITION` | `ORACLE_STALE` | Market oracle past `max_staleness_slots`. |
-| `FAILED_PRECONDITION` | `HEALTH_PRECHECK_FAILED` | Order would put account into negative init health. |
-| `FAILED_PRECONDITION` | `MARKET_REDUCE_ONLY` | Market is reduce-only and the order increases exposure. |
-| `RESOURCE_EXHAUSTED` | `QUEUE_FULL` | Per-market queue saturated. |
-| `RESOURCE_EXHAUSTED` | `RATE_LIMIT` | Per-authority rate cap exceeded. |
-| `UNAVAILABLE` | `RPC_UNREACHABLE` | The relayer can't reach a Solana RPC. |
-| `INTERNAL` | `RELAYER_INTERNAL` | Bug; report with `tx_signature` if any. |
-
-Each error body includes a `reason` text field with a human-readable
-description.
-
-## `CancelIntent`
-
-```proto
-message CancelIntentRequest {
-  bytes  authority_pubkey = 1;
-  uint64 market_index     = 2;
-  uint64 sequence         = 3;     // 0 = look up by client_order_id
-  uint64 client_order_id  = 4;
-  bytes  signature        = 5;     // signed cancel intent
-  bytes  canonical_message= 6;
-}
-
-message CancelIntentResponse {
-  bool   accepted        = 1;
-  uint64 cancel_sequence = 2;
-  string tx_signature    = 3;
-}
-```
-
-Cancellation is **its own intent**: it has its own canonical message
-(includes a "cancel" discriminator), its own sequence, its own
-commit/reveal. It is not a side-channel update to a previously
-submitted intent.
-
-If you only know the client order id, set `sequence = 0` and provide
-`client_order_id` — the relayer will resolve the on-book order id
-from its mirror.
-
-## `Health`
-
-```proto
-message HealthResponse {
-  string version          = 1;
-  uint64 current_slot     = 2;
-  bool   ingress_paused   = 3;
-  bool   execute_paused   = 4;
-  uint32 active_markets   = 5;
-}
-```
-
-Use as a liveness probe. A `READY` from the relayer doesn't mean
-the on-chain queue is healthy — check the harness `/healthz` for
-the queue's view.
-
-## `Stats`
-
-Per-market counters: intents accepted, rejected (by reason),
-committed, revealed, failed, autodropped. Useful for dashboards.
+Trigger registrations carry `intent_version: 3` plus `trigger_order`.
+Their signed ID is the trigger commitment. A bare `3` is invalid.
+The Solana transaction format is independent of `intent_version`.
 
 ## Constructing the canonical message
 
-The canonical message is the SHA-256-equivalent serialization the
-on-chain program will recompute. The TS / Rust SDKs do this for
-you (`buildPerpPlaceOrderIntent` → `intent.canonicalMessage`); from
-another language you must mirror
-`canonical_user_intent_message_v2` exactly:
+The v5 commitment and the digest the user signs are identical. SHA-256
+the following concatenation. Public keys are their 32 raw bytes; all
+multi-byte integers are little-endian. The domain is literal UTF-8 without
+a length prefix. The CTM wrapper kind is 0 even for cancel payloads.
 
-```
-domain_separator || version || intent_kind || authority_pubkey
-  || nonce || min_execute_slot || expires_at_slot
-  || market_pubkey || fermi_account_pubkey
-  || account_list_hash
-  || payload_hash
-```
-
-(The exact field widths and ordering are in the on-chain code at
-`programs/fermi-v1/src/instructions/execution_queue_v5.rs:671-682`.
-Mirror it byte-for-byte; any drift causes `SignatureMismatch`.)
-
-## Connection / retries
-
-- Standard gRPC keep-alive applies; recommend `keepalive_time_ms =
-  30_000`, `keepalive_timeout_ms = 10_000`.
-- On `UNAVAILABLE`, retry with exponential backoff and a *fresh*
-  intent (re-sign with a new nonce / `client_order_id`) — the
-  replay cache may reject a duplicate retry.
-- Submit at most one `SubmitIntent` per intent; idempotency keys
-  are not currently supported on the wire.
-
-## Rate limits
-
-Per-authority rate limits exist to protect the relayer:
-
-- `~50` intents/sec sustained.
-- `~200` intents in any 1s burst.
-
-Exceeding triggers `RATE_LIMIT`. For HFT use cases, contact the
-operator for a raised limit (or run your own relayer instance — the
-binary at `bin/service-fermi-execution-engine` is the same code).
-
-## End-to-end with `grpcurl`
-
-```bash
-# health probe
-grpcurl -plaintext relayer.fermi.exchange:9090 \
-        ctm.CtmSequencer/Health
-
-# submit (after producing canonical_message + signature off-line)
-grpcurl -plaintext \
-        -d '{"canonical_message":"...","signature":"...","authority_pubkey":"...","account_list_hash":"...","market_index":0}' \
-        relayer.fermi.exchange:9090 ctm.CtmSequencer/SubmitIntent
+```text
+SHA256("mango-v5-user-intent-v2"
+  || group || mango_account || user_owner
+  || u8(0) || u8(0) || u16(target_index)
+  || SHA256(payload) || accounts_hash
+  || u64(min_execute_slot) || u64(expires_at_slot) || u64(client_order_id))
 ```
 
-Most users will just call the SDK — `SubmitIntent` is rarely raw-dialed
-in production.
+Use `hashExecutionQueueAccountsForCtmEnqueue` for `accounts_hash`. It
+merges effective signer/writable flags for duplicate keys, including the
+outer group and queue, then hashes the ordered dispatch metas. Preserve
+duplicates and the complete health suffix. Do not hash a JSON object or
+filter the group to open markets. The queue address selects the queue;
+it is not a separate field in the digest.
+
+Prefer signing the raw digest. Wallets signing the 64 lowercase hex
+characters as UTF-8 are also supported. No prefix, JSON serialization or
+extra hash. Sequence is assigned by the relayer and is not signed.
+
+## Responses and retries
+
+- A normal acknowledgement includes `sequence` and `tx_signature`. A
+  trigger registration returns a trigger order ID and status instead.
+  Admission does not mean that reveal, execution or a fill has occurred.
+- `INVALID_ARGUMENT` (code 3) with `legacy_intent_unsupported` means
+  no sequence, commit or order fee. Do not retry the same bytes. Rebuild
+  with the v5 signing helper and a fresh signature. Changing only the
+  version cannot authorize a different digest.
+- A signature mismatch on v2 means you should compare payload bytes,
+  ordered account flags, queue, market, signer, nonce and both slot fields
+  with the values used at signing.
+- A timeout or connection loss does not prove rejection. Check the
+  request outcome, orders and fills before sending a replacement.
+  Do not blindly retry with a new nonce.

@@ -69,64 +69,30 @@ const state   = await harness.getUserState(owner.publicKey);
 
 ### 3. Build and sign an intent
 
-```ts
-const order = {
-  side: 'bid',
-  priceLots: perp.uiPriceToLots(150.5),
-  maxBaseLots: perp.uiBaseToLots(2),
-  clientOrderId: 1042n,
-  reduceOnly: false,
-  timeInForceSeconds: 60,
-  selfTradeBehavior: 'cancel_provide',
-  params: { type: 'fixed', orderType: 'limit' },
-};
-
-const intent = await client.buildPerpPlaceOrderIntent(fermiAccount, perp, order);
-const signed = await intent.signWith(owner);   // or delegateKeypair
-```
-
-The signed intent contains the **canonical user-intent message**,
-the user's Ed25519 signature, and the full account list. The
-signature binds both payload and accounts; any post-signing
-substitution is caught on chain.
+Use the [TypeScript relayer example](23-sdk.md). Use the full group, the correct
+market queue and fresh slot bounds. Store the client order ID. The ordinary
+v5 request must explicitly set `intent_version: 2` and sign the
+`mango-v5-user-intent-v2` digest.
 
 ### 4. Submit
 
-```ts
-const relayer    = await client.connectRelayer(RELAYER_URL);
-const submission = await relayer.submitIntent(signed);
-
-console.log('sequence:', submission.sequence,
-            'commit tx:', submission.txSignature);
-```
-
-The relayer returns:
-
-- `sequence` — your slot in the per-market FIFO.
-- `txSignature` — the commit transaction signature (look up on a
-  block explorer).
-- `acceptedSlot` — the slot the relayer admitted you.
-- `expiresAtSlot` — when the intent will be auto-failed if not
-  revealed.
+Send the signed request through `SubmitIntent`. The high-level SDK helpers
+build, sign and submit in one call. Do not send the same order a second time.
+Save the market and `sequence` together. A provisional `tx_signature` can
+change when the relayer batches commitments.
 
 ### 5. Watch for fills
 
-```ts
-const stream = harness.subscribeFills(perp, { fromSeq: 'now' });
-for await (const fill of stream) {
-  if (fill.taker_client_order_id === 1042n) {
-    console.log('Filled', fill.quantity, '@', fill.price, 'fee', fill.taker_fee);
-    break;
-  }
-}
-```
-
-Or by `taker` pubkey, or by `maker` pubkey if you're the maker side.
+Track execution by market and sequence, then reconcile your order ID and
+account against confirmed orders, fills and positions. An accepted order
+may still fail during reveal.
 
 ### 6. Handle errors
 
-If the relayer's `SubmitIntent` returns an error, it's one of:
+Common relayer errors:
 
+- `legacy_intent_unsupported`: rebuild the v5 signature and submit a v2
+  intent. Changing only the version or retrying the same bytes will fail.
 - `INVALID_SIGNATURE` — the signature doesn't match the canonical
   message. Re-sign with the correct authority.
 - `STALE_ACCOUNT` — your local view of the account is older than
@@ -151,20 +117,11 @@ code. Common ones:
 
 ## Cancellation
 
-```ts
-await client.perpCancelOrderByClientOrderId(group, fermiAccount, perp, 1042n);
-```
-
-This goes through the relayer like any other intent. It's a
-separate intent type with its own commit/reveal, so it has a tiny
-latency delay. If you need a *synchronous* cancel for a closing
-flow, use the direct path or call `perp_cancel_order` via Anchor
-directly (no queue at all):
-
-```ts
-const ix = await client.buildPerpCancelOrderAnchorIx(group, fermiAccount, perp, orderId);
-await sendAndConfirm(connection, [ix], [owner]);
-```
+Use [`cancelPerpOrderByClientIdViaRelayer`](23-sdk.md). The order to cancel is
+identified in the payload. The cancel request itself needs a distinct
+envelope nonce and signature. For multiple orders, use
+`cancelAllPerpOrdersViaRelayer`. Wait for execution before assuming the
+orders have been removed.
 
 ## Settling P&L
 
