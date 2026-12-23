@@ -280,7 +280,57 @@ site-search dialog {
 }
 
 /* ---------------------------------------------------------------------------
-   Sidebar: mono group labels over a ruled list, amber marks the page
+   File-tree lists: the sidebar pages and "On this page" hang off a trunk with
+   ├ and └ branches. Each item draws its own piece of the trunk (::before,
+   full height, or down to its branch if it is the last) and its branch
+   (::after) at the middle of its first line. --tree-mid is that middle,
+   --tree-gap the space above the first item that the trunk climbs to reach
+   the label it hangs from. The current item's branch turns amber.
+   --------------------------------------------------------------------------- */
+
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) {
+  --tree-line: color-mix(in oklab, var(--fermi-ink) 24%, var(--fermi-bg));
+  --tree-branch: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 calc(var(--tree-branch) + 0.5rem);
+  border: 0;
+}
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li::before,
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+}
+/* Trunk */
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li::before {
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--tree-line);
+}
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li:first-child::before { top: calc(-1 * var(--tree-gap, 0px)); }
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li:last-child::before { bottom: auto; height: calc(var(--tree-mid) + 0.5px); }
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li:first-child:last-child::before { height: calc(var(--tree-gap, 0px) + var(--tree-mid) + 0.5px); }
+/* Branch */
+:is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li::after {
+  top: var(--tree-mid);
+  width: var(--tree-branch);
+  border-top: 1px solid var(--tree-line);
+  transition: border-color 150ms;
+}
+.sidebar-content ul ul > li:has(> a[aria-current='page'])::after,
+.right-sidebar-panel starlight-toc ul > li:has(> a[aria-current='true'])::after {
+  border-top-color: var(--sl-color-accent);
+}
+
+/* ---------------------------------------------------------------------------
+   Sidebar: mono group labels over a page tree, amber marks the page
    --------------------------------------------------------------------------- */
 
 .sidebar-pane { border-inline-end-color: var(--sl-color-gray-5); }
@@ -298,22 +348,23 @@ site-search dialog {
   .sidebar-content summary:hover .large { color: var(--sl-color-gray-1); }
 }
 
-.sidebar-content ul ul { margin-top: 0.5rem; }
-.sidebar-content ul ul li {
-  margin-inline-start: 0;
-  padding-inline-start: 0;
-  border-inline-start: 1px solid var(--sl-color-gray-5);
-}
 .sidebar-content a {
   border-radius: 0;
   font-size: var(--sl-text-sm);
   color: var(--sl-color-gray-3);
-  transition: color 150ms, border-color 150ms;
+  transition: color 150ms;
+}
+/* The trunk starts under the label's first letter and climbs to it */
+.sidebar-content ul ul {
+  --tree-gap: 0.375rem;
+  --tree-mid: 1.05em; /* padding 0.35em + half of the 1.4 line height */
+  margin: 0.375rem 0 0 0.3125rem;
+  font-size: var(--sl-text-sm);
 }
 .sidebar-content ul ul a {
-  margin-inline-start: -1px;
-  padding: 0.35em 0.875rem;
-  border-inline-start: 1px solid transparent;
+  padding: 0.35em 0;
+  font-size: inherit;
+  line-height: 1.4;
 }
 /* Top-level links ("Documentation", "Edit documentation") */
 .sidebar-content .top-level > li > a.large {
@@ -330,40 +381,40 @@ site-search dialog {
   background: none;
   font-weight: 500;
   color: var(--sl-color-white);
-  border-inline-start-color: var(--sl-color-accent);
 }
 .sidebar-content .top-level > li > a.large[aria-current='page'] { color: var(--sl-color-text-accent); }
 
 /* ---------------------------------------------------------------------------
-   On this page
+   On this page: the same tree, hanging off the label
    --------------------------------------------------------------------------- */
 
 .right-sidebar { border-inline-start-color: var(--sl-color-gray-5); }
 .right-sidebar-panel { padding-block-start: 1.5rem; }
 .right-sidebar-panel h2 {
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   font-size: 0.6875rem;
   color: var(--sl-color-gray-3);
 }
-.right-sidebar-panel starlight-toc > nav > ul { border-inline-start: 1px solid var(--sl-color-gray-5); }
-.right-sidebar-panel starlight-toc a {
-  margin-inline-start: -1px;
-  padding-block: 0.375rem;
-  padding-inline-start: calc(0.875rem + 0.875rem * var(--depth, 0));
-  border-inline-start: 1px solid transparent;
-  border-radius: 0;
+.right-sidebar-panel starlight-toc ul {
+  --tree-mid: 1.075em; /* padding 0.4em + half of the 1.35 line height */
   font-size: var(--sl-text-sm);
+}
+.right-sidebar-panel starlight-toc > nav > ul {
+  --tree-gap: 0.5rem;
+  margin-inline-start: 0.3125rem;
+}
+.right-sidebar-panel starlight-toc a {
+  padding: 0.4em 0;
+  border-radius: 0;
+  font-size: inherit;
   color: var(--sl-color-gray-3);
   line-height: 1.35;
-  transition: color 150ms, border-color 150ms;
+  transition: color 150ms;
 }
 @media (hover: hover) {
   .right-sidebar-panel starlight-toc a:hover { color: var(--sl-color-white); }
 }
-.right-sidebar-panel starlight-toc a[aria-current='true'] {
-  color: var(--sl-color-white);
-  border-inline-start-color: var(--sl-color-accent);
-}
+.right-sidebar-panel starlight-toc a[aria-current='true'] { color: var(--sl-color-white); }
 
 mobile-starlight-toc nav { border-bottom-color: var(--sl-color-gray-5); background: var(--sl-color-bg); }
 mobile-starlight-toc .toggle {
