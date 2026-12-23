@@ -33,7 +33,7 @@
 
   --sl-text-body: 0.9375rem;
   --sl-line-height: 1.7;
-  --sl-content-width: 46rem;
+  --sl-content-width: 52rem;
   --sl-sidebar-width: 17.5rem;
   --sl-nav-height: 3.5rem;
 }
@@ -485,9 +485,19 @@ mobile-starlight-toc .display-current { font-family: var(--sl-font); letter-spac
   pointer-events: none;
 }
 
-/* Centre the content column between the sidebars, so its right margin
-   matches its left (Starlight pushes it against "On this page"). */
+/* "On this page" is a fixed rail on the right, as wide as the left sidebar;
+   the middle pane takes the rest and centres the content column in it, so
+   its right margin matches its left. (Starlight gives the rail half the free
+   space and pushes the content against it.) */
 .main-pane { --sl-content-margin-inline: auto; }
+@media (min-width: 72rem) {
+  .right-sidebar-container { flex-shrink: 0; width: var(--sl-sidebar-width); }
+  :root[data-has-sidebar][data-has-toc] .main-pane { width: calc(100% - var(--sl-sidebar-width)); }
+  /* Starts the header search at the content column's left edge */
+  :root[data-has-sidebar][data-has-toc] header.header > .header {
+    --__main-column-fr: calc((100% + 2 * var(--sl-nav-pad-x) - 2 * var(--sl-sidebar-width) - var(--sl-content-width)) / 2);
+  }
+}
 
 h1#_top {
   font-family: var(--fermi-font-display);
