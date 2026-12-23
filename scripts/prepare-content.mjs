@@ -9,6 +9,7 @@ await mkdir('public/admin', { recursive: true });
 for (const page of pages) {
   const metadata = {
     title: page.title,
+    description: page.description,
     editUrl: `https://github.com/${repository}/edit/main/${page.file}`,
   };
   // JSON is valid YAML frontmatter. All originals remain canonical at repo root.

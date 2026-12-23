@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 72" role="img" aria-label="Fermi"><text x="4" y="55" font-family="Georgia,serif" font-size="64" letter-spacing="-5" fill="#20482c">fermi.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 48" role="img" aria-label="Fermi Trade">
+  <g fill="#185038" shape-rendering="crispEdges" transform="translate(2 13) scale(6)">
+    <rect x="3" y="0" width="1" height="1"/>
+    <rect x="2" y="1" width="3" height="1"/>
+    <rect x="1" y="2" width="2" height="1"/>
+    <rect x="5" y="2" width="1" height="1"/>
+    <rect x="0" y="3" width="2" height="1"/>
+    <rect x="3" y="3" width="4" height="1"/>
+  </g>
+  <text x="58" y="36" font-family="Archivo,Helvetica,Arial,sans-serif" font-size="32" fill="#001409">Fermi Trade</text>
+</svg>

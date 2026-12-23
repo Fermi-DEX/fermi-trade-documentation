@@ -16,3 +16,14 @@ export const navigation = [
   group('Help', ['faq', 'support']),
   { label: 'Edit documentation', link: '/admin/' },
 ];
+
+// Meta descriptions, shown by search and answer engines as the page summary.
+// Each page uses its opening paragraph unless it is listed here; list a page
+// when that paragraph is only a lead-in to a list or table.
+export const descriptions = {
+  'pricing-mark-price': 'How Fermi prices perps: the oracle price, the stable price and the book impact price, and which one each margin, PnL and funding calculation uses.',
+  'order-types': 'Fermi order types: Limit, ImmediateOrCancel, Market, PostOnly, PostOnlySlide and OraclePegged, with time in force and reduce-only options.',
+  'matching-engine': 'How the Fermi matching engine fills an incoming order against the on-chain book: the match loop, fill events, eviction and post-only handling.',
+  glossary: 'Definitions of every term used in the Fermi Trade documentation, from AMQ and bankruptcy to POSq, stable price and unsettled PnL.',
+  support: 'Where to get help with Fermi Trade: how to debug a lost order with the trace endpoint, and what to send when you report an issue.',
+};

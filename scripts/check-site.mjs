@@ -34,6 +34,28 @@ for (const [location, document] of documents) {
     failures.push(`${location}: missing local resource ${value}`);
   }
 }
+// Search and answer engines: one description per page, structured data,
+// and the machine-readable files they look for.
+const descriptions = new Map();
+for (const [location, document] of documents) {
+  const description = document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim();
+  if (!description) failures.push(`${location}: missing meta description`);
+  else if (descriptions.has(description)) failures.push(`${location}: same meta description as ${descriptions.get(description)}`);
+  else descriptions.set(description, location);
+  if (!document.querySelector('meta[property="og:image"]')) failures.push(`${location}: missing og:image`);
+  const ld = document.querySelector('script[type="application/ld+json"]');
+  try { if (!JSON.parse(ld?.textContent || '')['@graph'].some((node) => node['@type'] === 'TechArticle')) failures.push(`${location}: no TechArticle`); }
+  catch { failures.push(`${location}: invalid JSON-LD`); }
+  const markdown = document.querySelector('link[rel="alternate"][type="text/markdown"]')?.getAttribute('href');
+  if (!markdown) failures.push(`${location}: missing Markdown alternate`);
+  else try { await access(path.join(root, new URL(markdown).pathname)); } catch { failures.push(`${location}: missing ${markdown}`); }
+}
+const robots = await readFile(path.join(root, 'robots.txt'), 'utf8');
+if (!/^Sitemap: https:\/\/.+\/sitemap-index\.xml$/m.test(robots)) failures.push('robots.txt has no Sitemap line');
+await access(path.join(root, 'sitemap-index.xml'));
+const llms = await readFile(path.join(root, 'llms.txt'), 'utf8');
+for (const page of pages) if (page.slug && !llms.includes(`/${page.slug}.md)`)) failures.push(`llms.txt is missing ${page.slug}`);
+await access(path.join(root, 'llms-full.txt'));
 await access(path.join(root, 'pagefind/pagefind.js'));
 await access(path.join(root, 'admin/assets/decap-cms.js'));
 const config = JSON.parse(await readFile(path.join(root, 'admin/config.yml'), 'utf8'));
@@ -41,4 +63,4 @@ if (config.collections[0].files.length !== pages.length) failures.push('Editor i
 if (failures.length) {
   console.error([...new Set(failures)].join('\n'));
   process.exitCode = 1;
-} else console.log(`Verified ${pages.length} rendered pages, internal links and anchors, local assets, search index, and editor configuration.`);
+} else console.log(`Verified ${pages.length} rendered pages, internal links and anchors, local assets, search index, editor configuration, and SEO metadata (descriptions, structured data, robots.txt, sitemap, llms.txt, Markdown copies).`);
