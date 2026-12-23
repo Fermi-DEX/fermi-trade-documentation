@@ -1,8 +1,19 @@
 ---
 import type { Props } from '@astrojs/starlight/props';
 ---
-<a class="fermi-wordmark" href="/" aria-label="Fermi documentation home">
-  <span class="wordmark">fermi<span class="wordmark-dot">.</span></span>
+<a class="fermi-wordmark" href="/" aria-label="Fermi Trade documentation home">
+  <!-- The pixel mark from the trading app, drawn in currentColor so it follows the theme. -->
+  <svg class="wordmark-mark" viewBox="0 0 7 4" width="21" height="12" shape-rendering="crispEdges" aria-hidden="true">
+    <g fill="currentColor">
+      <rect x="3" y="0" width="1" height="1" />
+      <rect x="2" y="1" width="3" height="1" />
+      <rect x="1" y="2" width="2" height="1" />
+      <rect x="5" y="2" width="1" height="1" />
+      <rect x="0" y="3" width="2" height="1" />
+      <rect x="3" y="3" width="4" height="1" />
+    </g>
+  </svg>
+  <span class="wordmark">Fermi Trade</span>
   <span class="wordmark-divider" aria-hidden="true"></span>
-  <span class="wordmark-label">DOCUMENTATION</span>
+  <span class="wordmark-label">Docs</span>
 </a>

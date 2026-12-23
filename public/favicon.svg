@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#0b1912"/><text x="20" y="48" font-family="Georgia,serif" font-size="52" fill="#c2e4c7">f</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 11" shape-rendering="crispEdges" role="img" aria-label="Fermi">
+  <rect width="11" height="11" fill="#f8f7e7"/>
+  <g fill="#001409" transform="translate(2 3.5)">
+    <rect x="3" y="0" width="1" height="1"/>
+    <rect x="2" y="1" width="3" height="1"/>
+    <rect x="1" y="2" width="2" height="1"/>
+    <rect x="5" y="2" width="1" height="1"/>
+    <rect x="0" y="3" width="2" height="1"/>
+    <rect x="3" y="3" width="4" height="1"/>
+  </g>
+</svg>

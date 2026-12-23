@@ -1,0 +1,14 @@
+---
+import config from 'virtual:starlight/user-config';
+import { Icon } from '@astrojs/starlight/components';
+
+const links = config.social || [];
+---
+<!-- Header cells, as in the trading app's landing header: the app link in amber, then social icons. -->
+<a class="header-cell header-cell-app" href="https://app.fermi.trade/perps" target="_blank" rel="noreferrer">Launch app</a>
+{links.map(({ label, href, icon }) => (
+  <a class="header-cell header-cell-icon" {href} rel="me">
+    <span class="sr-only">{label}</span>
+    <Icon name={icon} size="1.125rem" />
+  </a>
+))}
