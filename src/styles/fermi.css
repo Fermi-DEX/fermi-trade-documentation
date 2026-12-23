@@ -229,7 +229,14 @@ mobile-starlight-toc .toggle,
   align-self: stretch;
   gap: 0;
 }
-.header .right-group { margin-block: calc(-1 * var(--sl-nav-pad-y)); margin-inline-end: calc(-1 * var(--sl-nav-pad-x)); }
+.header .right-group {
+  /* Cells run the full bar height, ending on the bar's bottom rule */
+  align-self: center;
+  height: calc(var(--sl-nav-height) - 1px);
+  margin-block: calc(-1 * var(--sl-nav-pad-y));
+  margin-inline-end: calc(-1 * var(--sl-nav-pad-x));
+}
+.header .right-group > .social-icons { height: 100%; }
 .header .social-icons::after { display: none; }
 .header-cell {
   display: flex;
@@ -327,7 +334,8 @@ site-search dialog {
 /* Branch */
 :is(.sidebar-content ul ul, .right-sidebar-panel starlight-toc ul) > li::after {
   top: var(--tree-mid);
-  width: var(--tree-branch);
+  left: 1px; /* start beside the trunk, not over it */
+  width: calc(var(--tree-branch) - 1px);
   border-top: 1px solid var(--tree-line);
   transition: border-color 150ms;
 }
@@ -476,6 +484,10 @@ mobile-starlight-toc .display-current { font-family: var(--sl-font); letter-spac
   mask-image: linear-gradient(to bottom, #000 10%, transparent);
   pointer-events: none;
 }
+
+/* Centre the content column between the sidebars, so its right margin
+   matches its left (Starlight pushes it against "On this page"). */
+.main-pane { --sl-content-margin-inline: auto; }
 
 h1#_top {
   font-family: var(--fermi-font-display);
