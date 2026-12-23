@@ -1,0 +1,74 @@
+---
+// Starlight's head, plus what search and answer engines read: a social card,
+// structured data (TechArticle + breadcrumb) and a link to the page's raw
+// Markdown, which agents can read without parsing HTML.
+import Default from '@astrojs/starlight/components/Head.astro';
+
+const route = Astro.locals.starlightRoute;
+const site = Astro.site ?? new URL('https://docs.fermi.trade');
+const url = new URL(Astro.url.pathname, site).href;
+const title = route.entry.data.title;
+const description = route.entry.data.description ?? 'Fermi Trade protocol documentation and integration reference.';
+const isHome = route.id === '' || route.id === 'index';
+const isDoc = route.entry.filePath?.startsWith('src/content/docs/') && route.id !== '404';
+const markdown = isDoc ? new URL(`/${isHome ? 'index' : route.id}.md`, site).href : undefined;
+const image = new URL('/og.jpg', site).href;
+
+const organization = {
+  '@type': 'Organization',
+  '@id': 'https://fermilabs.xyz/#organization',
+  name: 'Fermi Labs',
+  url: 'https://fermilabs.xyz',
+  logo: 'https://fermilabs.xyz/logo-48.png',
+  sameAs: ['https://x.com/FermiLabs', 'https://fermi.trade', 'https://github.com/Fermi-DEX'],
+};
+const website = {
+  '@type': 'WebSite',
+  '@id': `${site.origin}/#website`,
+  name: 'Fermi Trade Docs',
+  url: `${site.origin}/`,
+  description: 'Protocol documentation and integration reference for Fermi Trade, a fully on-chain perpetual futures exchange on Solana.',
+  publisher: { '@id': organization['@id'] },
+  inLanguage: 'en',
+};
+const graph = [organization, website];
+if (isDoc) {
+  graph.push({
+    '@type': 'TechArticle',
+    '@id': `${url}#article`,
+    headline: title,
+    description,
+    url,
+    image,
+    inLanguage: 'en',
+    isPartOf: { '@id': website['@id'] },
+    publisher: { '@id': organization['@id'] },
+    about: { '@type': 'SoftwareApplication', name: 'Fermi Trade', applicationCategory: 'FinanceApplication', url: 'https://app.fermi.trade/perps' },
+    ...(markdown && { encoding: { '@type': 'MediaObject', encodingFormat: 'text/markdown', contentUrl: markdown } }),
+  });
+  if (!isHome) {
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Docs', item: `${site.origin}/` },
+        { '@type': 'ListItem', position: 2, name: title, item: url },
+      ],
+    });
+  }
+}
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+---
+<Default />
+{route.id === '404' && <meta name="robots" content="noindex" />}
+<meta property="og:image" content={image} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Fermi Trade: Instant finality. Capital efficient." />
+<meta name="twitter:site" content="@FermiLabs" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+{markdown && <link rel="alternate" type="text/markdown" href={markdown} title="Markdown" />}
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+<script type="application/ld+json" set:html={jsonLd} />
